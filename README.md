@@ -139,11 +139,12 @@ uv run dengue-ai ingest
 # 4. Treinar o classificador clínico XGBoost em GPU
 uv run dengue-ai train
 
-# 5. Rodar previsão epidemiológica real via API InfoDengue (São Paulo = 3550308)
-uv run dengue-ai forecast --geocode 3550308 --horizon 4
+# 5. Pesquisar códigos IBGE de qualquer cidade e rodar previsão por nome + UF
+uv run dengue-ai municipios --uf MG --busca belo
+uv run dengue-ai forecast --cidade "Belo Horizonte" --uf MG --horizon 4
 
 # 6. Executar consulta completa no grafo LangGraph
-uv run dengue-ai ask "Qual a conduta para dengue com sinais de alarme e tendência em São Paulo?" --geocode 3550308
+uv run dengue-ai ask "Qual a conduta para dengue com sinais de alarme e tendência em Belo Horizonte?"
 ```
 
 ---

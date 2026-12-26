@@ -8,8 +8,10 @@ from dengue_ai.domain.schemas import (
     EpidemiologicalForecast,
     ForecastWeekPoint,
     IntentType,
+    MunicipalityInfo,
     PatientClinicalInput,
     Serotype,
+    UFInfo,
 )
 
 __all__ = [
@@ -20,6 +22,8 @@ __all__ = [
     "EpidemiologicalForecast",
     "ForecastWeekPoint",
     "IntentType",
+    "MunicipalityInfo",
     "PatientClinicalInput",
     "Serotype",
+    "UFInfo",
 ]

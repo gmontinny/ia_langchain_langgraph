@@ -21,6 +21,8 @@ class DengueAgentState(TypedDict, total=False):
     intent: IntentType
     patient_data: PatientClinicalInput | None
     municipality_geocode: int | None
+    municipality_name: str | None
+    municipality_uf: str | None
     horizon_weeks: int
 
     # Retrieved context (Hybrid RAG + GraphRAG)

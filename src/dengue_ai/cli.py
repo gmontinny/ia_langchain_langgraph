@@ -12,6 +12,7 @@ from rich.table import Table
 
 from dengue_ai.agents.graph import build_dengue_graph
 from dengue_ai.config import get_settings
+from dengue_ai.data.ibge_client import IBGELocalitiesClient
 from dengue_ai.data.knowledge_seed import CLINICAL_ONTOLOGY, load_knowledge_documents
 from dengue_ai.domain.schemas import PatientClinicalInput
 from dengue_ai.infrastructure.graph_store import Neo4jGraphRepository
@@ -94,16 +95,47 @@ def train() -> None:
     console.print_json(json.dumps(result, ensure_ascii=False))
 
 
+@app.command("municipios")
+def municipios(
+    uf: str | None = typer.Option(None, help="Sigla da UF com 2 letras (ex: MG, SP)."),
+    busca: str | None = typer.Option(None, help="Trecho do nome da cidade (ex: belo, campinas)."),
+    limite: int = typer.Option(20, min=1, max=200, help="Limite de resultados."),
+) -> None:
+    """Pesquisa municípios brasileiros e seus códigos IBGE de 7 dígitos."""
+    settings = get_settings()
+    ibge = IBGELocalitiesClient(cache_dir=settings.raw_data_dir)
+    results = ibge.search_municipalities(uf=uf, busca=busca, limite=limite)
+    table = Table(title=f"Municípios IBGE ({len(results)} exibidos)")
+    table.add_column("Código IBGE", style="cyan")
+    table.add_column("Município", style="green")
+    table.add_column("UF", style="yellow")
+    for m in results:
+        table.add_row(str(m.geocode), m.nome, f"{m.uf} ({m.uf_nome})")
+    console.print(table)
+
+
 @app.command("forecast")
 def forecast(
-    geocode: int = typer.Option(3550308, help="Código IBGE de 7 dígitos (ex: 3550308=São Paulo)."),
+    geocode: int | None = typer.Option(None, help="Código IBGE de 7 dígitos (opcional se passar --cidade)."),
+    cidade: str | None = typer.Option(
+        None, help="Nome do município (ex: 'Belo Horizonte' ou 'Campinas/SP')."
+    ),
+    uf: str | None = typer.Option(None, help="Sigla opcional da UF (ex: MG, SP)."),
     horizon: int = typer.Option(4, min=1, max=12, help="Número de semanas futuras."),
 ) -> None:
     """Executa previsão epidemiológica municipal com dados da API InfoDengue + XGBoost."""
     settings = get_settings()
     setup_logging(settings.log_level)
-    forecaster = EpidemiologicalForecaster(settings=settings)
-    result = forecaster.forecast_municipality(geocode=geocode, horizon_weeks=horizon)
+    ibge = IBGELocalitiesClient(cache_dir=settings.raw_data_dir)
+    target_geocode = geocode
+    if target_geocode is None and cidade:
+        resolved = ibge.resolve_municipality(name=cidade, uf=uf)
+        if resolved is None:
+            console.print(f"[bold red]Município '{cidade}' não encontrado.[/bold red]")
+            raise typer.Exit(code=1)
+        target_geocode = resolved.geocode
+    forecaster = EpidemiologicalForecaster(settings=settings, ibge_client=ibge)
+    result = forecaster.forecast_municipality(geocode=target_geocode, horizon_weeks=horizon)
     console.print_json(result.model_dump_json())
 
 

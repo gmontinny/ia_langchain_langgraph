@@ -11,7 +11,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from dengue_ai.agents.state import DengueAgentState
 from dengue_ai.config import Settings, get_settings
-from dengue_ai.data.infodengue_client import BRAZIL_CAPITALS
+from dengue_ai.data.ibge_client import IBGELocalitiesClient
 from dengue_ai.data.knowledge_seed import CLINICAL_ONTOLOGY, load_knowledge_documents
 from dengue_ai.domain.schemas import (
     AgentWorkflowResponse,
@@ -143,27 +143,35 @@ class DengueWorkflowNodes:
         graph_repo: Neo4jGraphRepository | None = None,
         classifier: ClinicalSeverityClassifier | None = None,
         forecaster: EpidemiologicalForecaster | None = None,
+        ibge_client: IBGELocalitiesClient | None = None,
         settings: Settings | None = None,
     ) -> None:
         self._settings = settings or get_settings()
         self._llm = llm
         self._vector_repo = vector_repo
         self._graph_repo = graph_repo
+        self._ibge = ibge_client or IBGELocalitiesClient(cache_dir=self._settings.raw_data_dir)
         self._classifier = classifier or ClinicalSeverityClassifier(settings=self._settings)
-        self._forecaster = forecaster or EpidemiologicalForecaster(settings=self._settings)
+        self._forecaster = forecaster or EpidemiologicalForecaster(
+            settings=self._settings, ibge_client=self._ibge
+        )
 
     def _detect_geocode_from_query(self, query: str) -> int | None:
-        normalized = _normalize_text(query)
-        for geocode, (city_name, _uf) in BRAZIL_CAPITALS.items():
-            if _normalize_text(city_name) in normalized:
-                return geocode
-        return None
+        matched = self._ibge.detect_municipality_in_text(query)
+        return matched.geocode if matched is not None else None
 
     def router_node(self, state: DengueAgentState) -> dict[str, Any]:
         """Classify workflow intent and infer municipality geocode when mentioned."""
         query = state.get("query", "")
         patient = state.get("patient_data")
         geocode = state.get("municipality_geocode")
+        muni_name = state.get("municipality_name")
+        muni_uf = state.get("municipality_uf")
+
+        if geocode is None and muni_name:
+            resolved = self._ibge.resolve_municipality(name=muni_name, uf=muni_uf)
+            if resolved is not None:
+                geocode = resolved.geocode
         if geocode is None and patient is not None and patient.municipality_geocode is not None:
             geocode = patient.municipality_geocode
         if geocode is None and query:

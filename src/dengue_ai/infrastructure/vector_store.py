@@ -33,7 +33,11 @@ class QdrantVectorRepository:
     ) -> None:
         self._settings = settings or get_settings()
         self._embeddings = embeddings
-        self._client = client or QdrantClient(url=self._settings.qdrant_url, timeout=15.0)
+        self._client = client or QdrantClient(
+            url=self._settings.qdrant_url,
+            timeout=15.0,
+            check_compatibility=False,
+        )
         self._collection = self._settings.qdrant_collection
 
     @property

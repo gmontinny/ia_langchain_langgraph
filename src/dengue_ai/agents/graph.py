@@ -11,6 +11,7 @@ from langgraph.graph import END, START, StateGraph
 from dengue_ai.agents.nodes import DengueWorkflowNodes
 from dengue_ai.agents.state import DengueAgentState
 from dengue_ai.config import Settings, get_settings
+from dengue_ai.data.ibge_client import IBGELocalitiesClient
 from dengue_ai.domain.schemas import IntentType
 from dengue_ai.infrastructure.graph_store import Neo4jGraphRepository
 from dengue_ai.infrastructure.vector_store import QdrantVectorRepository
@@ -45,6 +46,7 @@ def build_dengue_graph(
     graph_repo: Neo4jGraphRepository | None = None,
     classifier: ClinicalSeverityClassifier | None = None,
     forecaster: EpidemiologicalForecaster | None = None,
+    ibge_client: IBGELocalitiesClient | None = None,
     settings: Settings | None = None,
     use_checkpointer: bool = True,
 ):
@@ -56,6 +58,7 @@ def build_dengue_graph(
         graph_repo=graph_repo,
         classifier=classifier,
         forecaster=forecaster,
+        ibge_client=ibge_client,
         settings=cfg,
     )
 

@@ -29,6 +29,15 @@ Documentação interativa disponível em `http://localhost:8000/docs`.
 ### `GET /health`
 Verifica status da API, dispositivo de computação (`cuda`/`cpu`), provedor LLM ativo e conectividade com Qdrant e Neo4j.
 
+### `GET /ufs`
+Lista as **27 Unidades Federativas do Brasil** (com filtro opcional `?regiao=Sudeste`).
+
+### `GET /municipios`
+Pesquisa qualquer um dos **5.570 municípios brasileiros** na API oficial do IBGE (com cache local), filtrando por `?uf=MG&busca=belo&limite=50` e retornando `geocode`, `nome`, `uf` e `uf_nome`.
+
+### `GET /municipios/{geocode}`
+Consulta o nome oficial e a UF correspondentes a um código IBGE de 7 dígitos (ex.: `GET /municipios/3106200` $\rightarrow$ Belo Horizonte/MG).
+
 ### `POST /ingest`
 Executa ingestão idempotente dos documentos de `data/knowledge_base/` no Qdrant (com embeddings em GPU) e popula a ontologia clínica/sorotipos no Neo4j.
 
@@ -36,22 +45,24 @@ Executa ingestão idempotente dos documentos de `data/knowledge_base/` no Qdrant
 Treina o classificador clínico `XGBClassifier` em GPU usando o dataset SINAN em `data/raw/` (ou bootstrap) e salva o artefato em `data/models/`.
 
 ### `POST /forecast`
-Executa previsão epidemiológica municipal via API InfoDengue + `XGBRegressor`.
+Executa previsão epidemiológica municipal via API InfoDengue + `XGBRegressor`. Aceita **`municipality_name` + `uf`** (sem precisar decorar código IBGE) ou `municipality_geocode`:
 
 ```json
 {
-  "municipality_geocode": 3550308,
+  "municipality_name": "Belo Horizonte",
+  "uf": "MG",
   "horizon_weeks": 4
 }
 ```
 
 ### `POST /ask`
-Executa o grafo LangGraph completo (roteador $\rightarrow$ Hybrid RAG/GraphRAG $\rightarrow$ Triagem ML + Guardrail cíclico $\rightarrow$ Previsão $\rightarrow$ Síntese).
+Executa o grafo LangGraph completo (roteador $\rightarrow$ Hybrid RAG/GraphRAG $\rightarrow$ Triagem ML + Guardrail cíclico $\rightarrow$ Previsão $\rightarrow$ Síntese). Aceita `municipality_name` + `uf`, `municipality_geocode` ou detecção direta pela `query`:
 
 ```json
 {
   "query": "Paciente com febre, dor abdominal intensa e vômitos persistentes em Belo Horizonte. Qual o grupo e a tendência local?",
-  "municipality_geocode": 3106200,
+  "municipality_name": "Belo Horizonte",
+  "uf": "MG",
   "horizon_weeks": 4,
   "thread_id": "sessao-001",
   "patient_data": {

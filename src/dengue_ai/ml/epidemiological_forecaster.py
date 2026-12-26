@@ -11,6 +11,7 @@ import xgboost as xgb
 from sklearn.metrics import mean_absolute_error
 
 from dengue_ai.config import Settings, get_settings
+from dengue_ai.data.ibge_client import IBGELocalitiesClient
 from dengue_ai.data.infodengue_client import InfoDengueClient
 from dengue_ai.domain.schemas import EpidemiologicalForecast, ForecastWeekPoint
 
@@ -64,9 +65,11 @@ class EpidemiologicalForecaster:
         self,
         settings: Settings | None = None,
         infodengue_client: InfoDengueClient | None = None,
+        ibge_client: IBGELocalitiesClient | None = None,
     ) -> None:
         self._settings = settings or get_settings()
         self._client = infodengue_client or InfoDengueClient(cache_dir=self._settings.raw_data_dir)
+        self._ibge = ibge_client or IBGELocalitiesClient(cache_dir=self._settings.raw_data_dir)
 
     @staticmethod
     def _build_feature_frame(df: pd.DataFrame) -> pd.DataFrame:
@@ -125,7 +128,11 @@ class EpidemiologicalForecaster:
     ) -> EpidemiologicalForecast:
         """Fetch municipal InfoDengue series, validate chronologically, and forecast future weeks."""
         target_geocode = geocode or self._settings.default_municipality_geocode
-        city_name, uf = InfoDengueClient.resolve_municipality(target_geocode)
+        ibge_match = self._ibge.get_by_geocode(target_geocode)
+        if ibge_match is not None:
+            city_name, uf = ibge_match.nome, ibge_match.uf
+        else:
+            city_name, uf = InfoDengueClient.resolve_municipality(target_geocode)
 
         if df_override is not None:
             df = InfoDengueClient._normalize_dataframe(df_override)
