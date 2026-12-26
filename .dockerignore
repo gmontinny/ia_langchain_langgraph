@@ -1,0 +1,17 @@
+.git
+.gitignore
+.idea
+.vscode
+.venv
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.env
+data/raw/*
+!data/raw/.gitkeep
+data/models/*
+!data/models/.gitkeep
+tests

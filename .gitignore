@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets & IDE
+.env
+.idea/
+.vscode/
+
+# Dados pesados e artefatos treinados
+data/raw/*
+!data/raw/.gitkeep
+data/models/*
+!data/models/.gitkeep
+*.parquet
+*.dbc
+*.joblib
+*.json.bak
